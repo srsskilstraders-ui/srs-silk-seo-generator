@@ -1,9 +1,11 @@
 /**
- * permissions.js - Permissions reference page (Super Admin only)
- * Static read-only summary of what each role can access.
+ * permissions.js - Permissions reference page
+ * Read-only summary of default access. Super Admin always has everything;
+ * Admin/Member defaults can be individually overridden per person in
+ * Team Management, so this table reflects the default, not a hard rule.
  */
 
-import { isSuperAdmin } from './auth.js';
+import { hasPermission } from './auth.js';
 
 const MATRIX = [
   { feature: 'Dashboard / Generate SEO / History / SEO Audit / Audit History / Products', member: true,  admin: true,  superAdmin: true },
@@ -24,7 +26,7 @@ function _mark(allowed) {
 }
 
 export function render() {
-  if (!isSuperAdmin()) return;
+  if (!hasPermission('permissions')) return;
   const container = document.getElementById('permissions-container');
   if (!container) return;
 
@@ -41,7 +43,7 @@ export function render() {
       <div class="card-header"><h3>Permissions</h3></div>
       <div class="card-body">
         <div class="info-box info-box-orange">
-          Super Admin only. This is a fixed, read-only summary of what each role can access — role assignment happens in Team Management.
+          These are the default access levels. Super Admin always has everything. Admin and Member start with none of the restricted rows below — Super Admin can grant any of them to a specific person in Team Management, so an individual's actual access may be higher than their role's default shown here.
         </div>
         <div style="display:grid;grid-template-columns:1fr repeat(3,90px);gap:.5rem;padding:.6rem 0;border-bottom:2px solid var(--border,#e2e8f0);font-weight:700;font-size:.85rem;margin-top:1rem">
           <div>Feature</div>

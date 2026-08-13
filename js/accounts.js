@@ -4,13 +4,24 @@
  */
 
 import { FB } from './firebase.js';
-import { getUser, isSuperAdmin, ROLES } from './auth.js';
+import { getUser, hasPermission, ROLES, PERMISSION_KEYS } from './auth.js';
 import { safeStr, formatDate } from './utils.js';
 import { showToast } from './ui.js';
 
+const PERMISSION_LABELS = {
+  campaigns:       'Campaigns',
+  metaCatalog:     'Meta Catalog',
+  teamManagement:  'Team Mgmt',
+  permissions:     'Permissions',
+  clearHistory:    'Clear History',
+  pagespeedKey:    'PageSpeed Key',
+  deleteProduct:   'Delete Product',
+  subscription:    'Subscription'
+};
+
 // ── RENDER TEAM MANAGEMENT PAGE ───────────────────────────────
 export async function render() {
-  if (!isSuperAdmin()) return;
+  if (!hasPermission('teamManagement')) return;
   const container = document.getElementById('accounts-container');
   if (!container) return;
   container.innerHTML = '<p class="empty-msg">Loading users...</p>';
@@ -28,7 +39,7 @@ export async function render() {
         <div class="card-header"><h3>Team Management</h3></div>
         <div class="card-body">
           <div class="info-box info-box-orange">
-            Super Admin only. Approve, block, delete, or assign roles for user accounts from here.
+            Approve, block, delete, assign roles, and grant individual feature access to user accounts from here. Super Admin always has full access; Admin and Member access is off by default until granted below.
           </div>
           <div class="acct-stats">
             <div class="stat-card"><div class="stat-label">Pending</div><div class="stat-val">${pending.length}</div></div>
@@ -48,7 +59,7 @@ export async function render() {
       <div class="card" style="margin-bottom:1.25rem">
         <div class="card-header"><h3>Approved Users (${approved.length})</h3></div>
         <div class="card-body" id="list-approved">
-          ${approved.length ? _userList(approved, ['block','delete']) : '<p class="empty-msg">No approved users.</p>'}
+          ${approved.length ? _userList(approved, ['block','delete'], true) : '<p class="empty-msg">No approved users.</p>'}
         </div>
       </div>
 
@@ -65,7 +76,7 @@ export async function render() {
 }
 
 // ── USER LIST HTML ────────────────────────────────────────────
-function _userList(users, actions) {
+function _userList(users, actions, showPermissions = false) {
   const selfUid = getUser()?.uid;
   return users.map(u => {
     const isSelf = u.id === selfUid;
@@ -91,12 +102,34 @@ function _userList(users, actions) {
       return `<button class="btn ${styles[a]} btn-sm" ${disabled} onclick="window.Accounts.action('${a}','${u.id}')">${labels[a]}</button>`;
     }).join('');
 
+    let permissionsBlock = '';
+    if (showPermissions) {
+      if (role === ROLES.SUPER_ADMIN) {
+        permissionsBlock = `<div class="account-meta" style="margin-top:.5rem"><span class="status-badge sb-approved">Full access (Super Admin)</span></div>`;
+      } else {
+        const checks = PERMISSION_KEYS.map(key => {
+          const checked = u.permissions?.[key] === true;
+          return `<label style="display:inline-flex;align-items:center;gap:.3rem;font-size:.78rem;margin:.25rem .75rem .25rem 0">
+            <input type="checkbox" ${checked ? 'checked' : ''} ${isSelf ? 'disabled' : ''}
+                   onchange="window.Accounts.setPermission('${u.id}','${key}',this.checked)"/>
+            ${PERMISSION_LABELS[key]}
+          </label>`;
+        }).join('');
+        permissionsBlock = `
+          <div class="account-meta" style="margin-top:.5rem">
+            <span style="font-weight:600;font-size:.78rem">Access:</span>
+            <div style="display:flex;flex-wrap:wrap;margin-top:.25rem">${checks}</div>
+          </div>`;
+      }
+    }
+
     return `
       <div class="account-row">
         <div class="account-details">
           <p class="account-name">${safeStr(u.displayName || u.name || u.email || 'Unknown')}</p>
           <p class="account-meta">${safeStr(u.email)} &middot; ${roleSelect}</p>
           <p class="account-meta">Last login: ${formatDate(u.lastLogin)} &middot; Created: ${formatDate(u.createdAt)}</p>
+          ${permissionsBlock}
         </div>
         <div style="display:flex;flex-direction:column;align-items:flex-end;gap:.4rem">
           <span class="status-badge ${statusCls}">${statusLabel}</span>
@@ -108,7 +141,7 @@ function _userList(users, actions) {
 
 // ── ROLE ASSIGNMENT ────────────────────────────────────────────
 export async function setRole(uid, role) {
-  if (!isSuperAdmin()) return;
+  if (!hasPermission('teamManagement')) return;
   if (![ROLES.MEMBER, ROLES.ADMIN, ROLES.SUPER_ADMIN].includes(role)) return;
   if (uid === getUser()?.uid) { showToast('You cannot change your own role.'); render(); return; }
   try {
@@ -118,9 +151,21 @@ export async function setRole(uid, role) {
   render();
 }
 
+// ── PER-PERSON FEATURE ACCESS ─────────────────────────────────
+export async function setPermission(uid, key, checked) {
+  if (!hasPermission('teamManagement')) return;
+  if (!PERMISSION_KEYS.includes(key)) return;
+  if (uid === getUser()?.uid) { showToast('You cannot change your own access.'); render(); return; }
+  try {
+    await FB.updateDoc(FB.docRef('users', uid), { [`permissions.${key}`]: !!checked });
+    showToast('Access updated.');
+  } catch (e) { showToast('Error: ' + e.message); }
+  render();
+}
+
 // ── ACTIONS ───────────────────────────────────────────────────
 export async function action(type, uid) {
-  if (!isSuperAdmin()) return;
+  if (!hasPermission('teamManagement')) return;
   if (uid === getUser()?.uid) { showToast('You cannot act on your own account.'); return; }
   const updates = {
     approve:  { approved: true,  blocked: false },

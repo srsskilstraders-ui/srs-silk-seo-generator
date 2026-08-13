@@ -4,7 +4,7 @@
  */
 
 import { FB } from './firebase.js';
-import { getUser, isSuperAdmin } from './auth.js';
+import { getUser, hasPermission } from './auth.js';
 import { safeStr, formatDate } from './utils.js';
 import { showToast, openModal, closeModal } from './ui.js';
 
@@ -274,7 +274,7 @@ function _renderReportsList(reports) {
         <option value="low">Low</option>
       </select>
       <button class="btn btn-outline btn-sm" onclick="window.AuditHistory.exportAllJSON()">Export All</button>
-      ${isSuperAdmin() ? '<button class="btn btn-danger btn-sm" onclick="window.AuditHistory.clearAllReports()">Clear All</button>' : ''}
+      ${hasPermission('clearHistory') ? '<button class="btn btn-danger btn-sm" onclick="window.AuditHistory.clearAllReports()">Clear All</button>' : ''}
     </div>
     <div class="audit-history-list">${reportsHtml}</div>
   `;
@@ -379,7 +379,7 @@ function _renderReportDetail(report) {
           PDF
         </button>
         <button class="btn btn-outline btn-sm" onclick="window.AuditHistory.exportReportJSON(${_cache.indexOf(report)})">JSON</button>
-        ${isSuperAdmin() ? `<button class="btn btn-danger btn-sm" onclick="window.AuditHistory.deleteReport('${report.id}')">Delete</button>` : ''}
+        ${hasPermission('clearHistory') ? `<button class="btn btn-danger btn-sm" onclick="window.AuditHistory.deleteReport('${report.id}')">Delete</button>` : ''}
       </div>
     </div>
   `;
@@ -654,8 +654,8 @@ export function exportAllJSON() {
 
 // ── DELETE FUNCTIONS ──────────────────────────────────────────
 export async function deleteReport(reportId) {
-  if (!isSuperAdmin()) {
-    showToast('Only administrators can delete reports.');
+  if (!hasPermission('clearHistory')) {
+    showToast('You do not have access to delete reports.');
     return;
   }
   
@@ -672,7 +672,7 @@ export async function deleteReport(reportId) {
 }
 
 export async function clearAllReports() {
-  if (!isSuperAdmin()) return;
+  if (!hasPermission('clearHistory')) return;
   if (!confirm('Delete ALL performance audit reports? This CANNOT be undone.')) return;
   
   try {

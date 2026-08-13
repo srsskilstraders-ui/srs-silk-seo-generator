@@ -13,6 +13,14 @@ const SUBSCRIPTION_PERIOD_MS = 28 * 24 * 60 * 60 * 1000;
 
 export const ROLES = { SUPER_ADMIN: 'superAdmin', ADMIN: 'admin', MEMBER: 'member' };
 
+// Per-person grantable feature access. Super Admin always has all of these;
+// Super Admin can individually grant any of these to a specific Admin or
+// Member account from Team Management.
+export const PERMISSION_KEYS = [
+  'campaigns', 'metaCatalog', 'teamManagement', 'permissions',
+  'clearHistory', 'pagespeedKey', 'deleteProduct', 'subscription'
+];
+
 // ── USER STATE ───────────────────────────────────────────────
 let _currentUser = null;
 let _userDoc     = null;
@@ -22,6 +30,11 @@ export function getUser()    { return _currentUser; }
 export function getUserDoc() { return _userDoc; }
 export function getRole()    { return _userDoc?.role || ROLES.MEMBER; }
 export function isSuperAdmin() { return getRole() === ROLES.SUPER_ADMIN; }
+
+export function hasPermission(key) {
+  if (isSuperAdmin()) return true;
+  return _userDoc?.permissions?.[key] === true;
+}
 
 export function isAccessRestricted() {
   if (isSuperAdmin()) return false;

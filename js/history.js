@@ -5,7 +5,7 @@
  */
 
 import { FB } from './firebase.js';
-import { getUser, isSuperAdmin } from './auth.js';
+import { getUser, hasPermission } from './auth.js';
 import { safeStr, formatDate, escapeHtml } from './utils.js';
 import { showToast, openModal, closeModal } from './ui.js';
 import { setProductContext } from './seo-generator.js';
@@ -249,7 +249,7 @@ export async function open(idx) {
       ${status === 'Generating' ? `<button class="btn btn-primary btn-sm" onclick="window.History.markCompleted(${idx})">Mark Complete</button>` : ''}
       ${status === 'Completed' ? `<button class="btn btn-accent btn-sm" onclick="window.History.regenerateSeo(${idx})">Regenerate SEO</button>` : ''}
       <button class="btn btn-outline btn-sm" onclick="window.History.editProduct(${idx})">Edit Product</button>
-      ${isSuperAdmin() ? `<button class="btn btn-danger btn-sm" onclick="window.History.deleteProduct(${idx})">Delete</button>` : ''}
+      ${hasPermission('deleteProduct') ? `<button class="btn btn-danger btn-sm" onclick="window.History.deleteProduct(${idx})">Delete</button>` : ''}
       <button class="btn btn-outline btn-sm" onclick="window.UI.closeModal('hist-modal')">Close</button>
     </div>`;
 
@@ -353,7 +353,7 @@ export function editProduct(idx) {
 }
 
 export async function deleteProduct(idx) {
-  if (!isSuperAdmin()) return;
+  if (!hasPermission('deleteProduct')) return;
   
   const product = _products[idx];
   if (!product) return;
@@ -650,7 +650,7 @@ export async function deleteItem(idx, docId) {
 }
 
 export async function clearAll() {
-  if (!isSuperAdmin()) return;
+  if (!hasPermission('clearHistory')) return;
   if (!confirm('Delete ALL products and SEO history? This CANNOT be undone.')) return;
   
   try {

@@ -69,14 +69,14 @@ const App = {
     }
     _hideSubscriptionOverlay();
 
-    // Team Management and Permissions tabs are Super Admin-only
-    if (tab === 'accounts' && !Auth.isSuperAdmin()) return;
-    if (tab === 'permissions' && !Auth.isSuperAdmin()) return;
+    // Team Management and Permissions tabs need the matching granted feature
+    if (tab === 'accounts' && !Auth.hasPermission('teamManagement')) return;
+    if (tab === 'permissions' && !Auth.hasPermission('permissions')) return;
 
-    // Campaigns and Meta Catalog tabs are Super Admin-only
-    if (tab === 'campaigns' && !Auth.isSuperAdmin()) return;
-    if (tab === 'campaign-detail' && !Auth.isSuperAdmin()) return;
-    if (tab === 'meta-catalog' && !Auth.isSuperAdmin()) return;
+    // Campaigns and Meta Catalog tabs need the matching granted feature
+    if (tab === 'campaigns' && !Auth.hasPermission('campaigns')) return;
+    if (tab === 'campaign-detail' && !Auth.hasPermission('campaigns')) return;
+    if (tab === 'meta-catalog' && !Auth.hasPermission('metaCatalog')) return;
 
     UI.closeAllModals();
     UI.switchTab(tab);
@@ -136,9 +136,9 @@ async function _enterApp() {
   const ud   = Auth.getUserDoc() || {};
   const user = Auth.getUser();
 
-  // ── Super Admin-only element visibility ──
-  document.querySelectorAll('.super-admin-only').forEach(el => {
-    el.style.display = Auth.isSuperAdmin() ? '' : 'none';
+  // ── Per-feature element visibility (Super Admin, or anyone individually granted) ──
+  document.querySelectorAll('.perm-gated').forEach(el => {
+    el.style.display = Auth.hasPermission(el.dataset.feature) ? '' : 'none';
   });
 
   // ── Apply user theme ──

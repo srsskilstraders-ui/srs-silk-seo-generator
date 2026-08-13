@@ -3,7 +3,7 @@
  */
 
 import { FB } from './firebase.js';
-import { getUser, isSuperAdmin } from './auth.js';
+import { getUser, hasPermission } from './auth.js';
 import { safeStr, formatDate } from './utils.js';
 import { showAlert, hideAlert, showToast, animateScoreRing, showLoading, completeStep, hideLoading, setLoadingProgress } from './ui.js';
 import { runPageSpeedAudit, saveAuditToFirestore } from './pagespeed.js';
@@ -742,7 +742,7 @@ export async function renderHistory() {
       </div>
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">
         <span class="audit-score-pill ${pillCls}">${a.score}/100</span>
-        ${isSuperAdmin() ? `<button class="btn btn-danger btn-xs" onclick="event.stopPropagation();window.Audit.deleteHistory('${a.id}')">Del</button>` : ''}
+        ${hasPermission('clearHistory') ? `<button class="btn btn-danger btn-xs" onclick="event.stopPropagation();window.Audit.deleteHistory('${a.id}')">Del</button>` : ''}
       </div>
     </div>`;
   }).join('');
@@ -767,7 +767,7 @@ export function loadHistory(idx) {
 }
 
 export async function deleteHistory(docId) {
-  if (!isSuperAdmin()) return;
+  if (!hasPermission('clearHistory')) return;
   if (!confirm('Delete this audit?')) return;
   try {
     await FB.deleteDoc(FB.docRef('seo_audits', docId));
@@ -776,7 +776,7 @@ export async function deleteHistory(docId) {
 }
 
 export async function clearHistory() {
-  if (!isSuperAdmin()) return;
+  if (!hasPermission('clearHistory')) return;
   if (!confirm('Delete ALL audit records?')) return;
   try {
     const user = getUser();

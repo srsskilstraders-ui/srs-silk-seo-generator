@@ -4,7 +4,7 @@
  */
 
 import { FB } from './firebase.js';
-import { getUser, isSuperAdmin } from './auth.js';
+import { getUser, hasPermission } from './auth.js';
 import { showToast } from './ui.js';
 
 const PAGESPEED_API = 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed';
@@ -26,8 +26,8 @@ export async function getPageSpeedApiKey() {
 
 // ── SAVE API KEY (ADMIN ONLY) ────────────────────────────────
 export async function savePageSpeedApiKey(apiKey) {
-  if (!isSuperAdmin()) {
-    showToast('Only administrators can save the API key.');
+  if (!hasPermission('pagespeedKey')) {
+    showToast('You do not have access to save the API key.');
     return false;
   }
   
@@ -277,8 +277,8 @@ export async function fetchAuditHistory() {
 
 // ── DELETE AUDIT FROM HISTORY ─────────────────────────────────
 export async function deleteAuditHistory(docId) {
-  if (!isSuperAdmin()) {
-    showToast('Only administrators can delete audits.');
+  if (!hasPermission('clearHistory')) {
+    showToast('You do not have access to delete audits.');
     return false;
   }
 

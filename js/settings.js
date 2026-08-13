@@ -3,7 +3,7 @@
  */
 
 import { FB } from './firebase.js';
-import { getUser, getUserDoc, updateUserField, getApiKey, isSuperAdmin } from './auth.js';
+import { getUser, getUserDoc, updateUserField, getApiKey, hasPermission } from './auth.js';
 import { verifyGeminiKey } from './ai.js';
 import { safeStr, formatDate } from './utils.js';
 import { showToast, applyTheme } from './ui.js';
@@ -16,11 +16,11 @@ export async function render() {
   if (!container) return;
   const ud = getUserDoc() || {};
   
-  // Fetch PageSpeed API key + subscription state for Super Admins
+  // Fetch PageSpeed API key + subscription state for users granted access
   let pageSpeedKey = '';
   let lastUpdated = '';
   let subDoc = null;
-  if (isSuperAdmin()) {
+  if (hasPermission('pagespeedKey')) {
     try {
       const docRef = FB.docRef('settings', 'global');
       const snap = await FB.getDoc(docRef);
@@ -32,6 +32,8 @@ export async function render() {
     } catch (e) {
       console.warn('[Settings] Failed to fetch PageSpeed key:', e.message);
     }
+  }
+  if (hasPermission('subscription')) {
     subDoc = await getSubscription();
   }
 
@@ -39,8 +41,8 @@ export async function render() {
     ${_sectionGroq(ud)}
     ${_sectionGemini(ud)}
     ${_sectionOpenRouter(ud)}
-    ${isSuperAdmin() ? _sectionSubscription(subDoc) : ''}
-    ${isSuperAdmin() ? _sectionGoogleApis(pageSpeedKey, lastUpdated) : ''}
+    ${hasPermission('subscription') ? _sectionSubscription(subDoc) : ''}
+    ${hasPermission('pagespeedKey') ? _sectionGoogleApis(pageSpeedKey, lastUpdated) : ''}
     ${_sectionPreferences(ud)}
     ${_sectionProfile(ud)}
     ${_sectionFirebase()}
@@ -124,7 +126,7 @@ function _sectionOpenRouter(ud) {
   </div>`;
 }
 
-// ── SUBSCRIPTION (SUPER ADMIN ONLY) ───────────────────────────
+// ── SUBSCRIPTION (RESTRICTED ACCESS) ──────────────────────────
 function _sectionSubscription(subDoc) {
   const active = subDoc?.active === true;
   const activatedAtMs = subDoc?.activatedAt
@@ -135,9 +137,9 @@ function _sectionSubscription(subDoc) {
   const isLive = active && daysLeft > 0;
 
   return `
-  <div class="settings-section super-admin-only">
+  <div class="settings-section">
     <div class="settings-head">
-      <h3>Subscription <span class="badge-admin">SUPER ADMIN ONLY</span></h3>
+      <h3>Subscription <span class="badge-admin">RESTRICTED ACCESS</span></h3>
       <p>Controls a rolling 28-day access window for Admin and Member accounts</p>
     </div>
     <div class="settings-body">
@@ -154,7 +156,7 @@ function _sectionSubscription(subDoc) {
   </div>`;
 }
 
-// ── GOOGLE APIS (SUPER ADMIN ONLY) ────────────────────────────
+// ── GOOGLE APIS (RESTRICTED ACCESS) ───────────────────────────
 function _sectionGoogleApis(pageSpeedKey, lastUpdated) {
   const maskedKey = pageSpeedKey
     ? '*'.repeat(Math.max(0, pageSpeedKey.length - 4)) + pageSpeedKey.slice(-4)
@@ -162,9 +164,9 @@ function _sectionGoogleApis(pageSpeedKey, lastUpdated) {
   const isConnected = pageSpeedKey.length > 0;
 
   return `
-  <div class="settings-section super-admin-only">
+  <div class="settings-section">
     <div class="settings-head">
-      <h3>Google APIs <span class="badge-admin">SUPER ADMIN ONLY</span></h3>
+      <h3>Google APIs <span class="badge-admin">RESTRICTED ACCESS</span></h3>
       <p>Configure Google services for advanced features</p>
     </div>
     <div class="settings-body">
@@ -309,7 +311,7 @@ function _sectionData() {
     <div class="settings-head"><h3>Data Management</h3><p>Export or clear your generation history</p></div>
     <div class="settings-body" style="display:flex;gap:.5rem;flex-wrap:wrap">
       <button class="btn btn-outline btn-sm" onclick="window.History.exportJSON()">Export History (JSON)</button>
-      <button class="btn btn-danger btn-sm super-admin-only" onclick="window.History.clearAll()">Clear All History</button>
+      <button class="btn btn-danger btn-sm perm-gated" data-feature="clearHistory" onclick="window.History.clearAll()">Clear All History</button>
     </div>
   </div>`;
 }
@@ -410,10 +412,10 @@ export async function deactivateSubscription() {
   if (ok) { showToast('Subscription deactivated.'); render(); }
 }
 
-// ── PAGESPEED API KEY (SUPER ADMIN ONLY) ─────────────────────
+// ── PAGESPEED API KEY (RESTRICTED ACCESS) ─────────────────────
 export async function savePageSpeedKey() {
-  if (!isSuperAdmin()) {
-    showToast('Only Super Admins can save the PageSpeed API key.');
+  if (!hasPermission('pagespeedKey')) {
+    showToast('You do not have access to save the PageSpeed API key.');
     return;
   }
 

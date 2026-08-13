@@ -4,7 +4,7 @@
  */
 
 import { FB } from './firebase.js';
-import { getUser, getUserDoc, isSuperAdmin } from './auth.js';
+import { getUser, getUserDoc, hasPermission } from './auth.js';
 import { showToast, showAlert, hideAlert, openModal, closeModal } from './ui.js';
 import { safeStr, escapeHtml, formatDate, generateSlug } from './utils.js';
 import { uploadImage, getThumbnail, getResponsive, isFirebaseStorageUrl } from './cloudinary.js';
@@ -1689,7 +1689,7 @@ async function deleteProduct(productId) {
  * Load and render campaigns list
  */
 async function renderCampaigns() {
-  if (!isSuperAdmin()) return;
+  if (!hasPermission('campaigns')) return;
   
   const container = document.getElementById('campaigns-grid');
   if (!container) return;
@@ -1929,7 +1929,7 @@ async function persistMetaCatalogStatus(itemId, nextStatus, currentEntry = {}) {
 }
 
 async function renderMetaCatalog(options = {}) {
-  if (!isSuperAdmin()) return;
+  if (!hasPermission('metaCatalog')) return;
 
   const container = document.getElementById('meta-campaigns-grid');
   const detail = document.getElementById('meta-catalog-detail');
@@ -2121,8 +2121,8 @@ async function toggleMetaCatalogStatus(itemId) {
  * Show create campaign modal
  */
 function showCreateCampaign() {
-    if (!isSuperAdmin()) {
-        showToast("Only admins can create campaigns");
+    if (!hasPermission('campaigns')) {
+        showToast("You do not have access to create campaigns");
         return;
     }
 
@@ -2188,8 +2188,8 @@ async function handleCampaignSubmit(event) {
   event.preventDefault();
   
   const user = getUser();
-  if (!user || !isSuperAdmin()) {
-    showAlert('campaign-alert', 'Only admins can create campaigns');
+  if (!user || !hasPermission('campaigns')) {
+    showAlert('campaign-alert', 'You do not have access to create campaigns');
     return;
   }
   
@@ -2283,8 +2283,8 @@ async function handleCampaignSubmit(event) {
  * Open campaign details
  */
 async function openCampaign(campaignId) {
-  if (!isSuperAdmin()) {
-    showToast('Only admins can access campaigns');
+  if (!hasPermission('campaigns')) {
+    showToast('You do not have access to campaigns');
     return;
   }
 
@@ -3052,7 +3052,7 @@ function canEditProduct(product) {
  */
 function canDeleteProduct(product) {
   const user = getUser();
-  return Boolean(user && isSuperAdmin()); // Only Super Admins can delete products
+  return Boolean(user && hasPermission('deleteProduct'));
 }
 
 // ── INITIALIZATION ───────────────────────────────────────────

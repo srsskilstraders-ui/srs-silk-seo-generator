@@ -4,7 +4,7 @@
  */
 
 import { FB } from './firebase.js';
-import { getUser, isSuperAdmin } from './auth.js';
+import { getUser, hasPermission } from './auth.js';
 import { showToast } from './ui.js';
 
 // ── GET SUBSCRIPTION STATE ───────────────────────────────────
@@ -18,10 +18,10 @@ export async function getSubscription() {
   }
 }
 
-// ── ACTIVATE (SUPER ADMIN ONLY) ──────────────────────────────
+// ── ACTIVATE (RESTRICTED ACCESS) ─────────────────────────────
 export async function activateSubscription() {
-  if (!isSuperAdmin()) {
-    showToast('Only Super Admins can manage the subscription.');
+  if (!hasPermission('subscription')) {
+    showToast('You do not have access to manage the subscription.');
     return false;
   }
 
@@ -41,10 +41,10 @@ export async function activateSubscription() {
   }
 }
 
-// ── DEACTIVATE (SUPER ADMIN ONLY) ────────────────────────────
+// ── DEACTIVATE (RESTRICTED ACCESS) ───────────────────────────
 export async function deactivateSubscription() {
-  if (!isSuperAdmin()) {
-    showToast('Only Super Admins can manage the subscription.');
+  if (!hasPermission('subscription')) {
+    showToast('You do not have access to manage the subscription.');
     return false;
   }
 
