@@ -1,0 +1,14 @@
+.vscode/
+
+# Local environment and secret files
+.env
+.env.local
+.env.development.local
+.env.production.local
+*.pem
+*.key
+*.p12
+serviceAccount*.json
+google-credentials*.json
+.firebase/
+firebase-debug.log
