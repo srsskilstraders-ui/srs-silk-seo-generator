@@ -29,8 +29,8 @@
  */
 const CLOUDINARY_CONFIG = {
   // Core Cloudinary settings (REQUIRED - update with your account)
-  cloudName: 'hazf1hmf',
-  uploadPreset: 'seo-generatore', // Must match the preset in Cloudinary dashboard
+  cloudName: 'ynriijpp',
+  uploadPreset: 'srs-silk-traders', // Must match the preset in Cloudinary dashboard
   
   // File validation settings
   maxFileSize: 10 * 1024 * 1024, // 10MB in bytes
